@@ -59,6 +59,11 @@ nav{padding-bottom:64px}
 main{padding-bottom:170px}
 #camera p{bottom:180px}
 #snap{bottom:80px}
+.hint{margin:16px 0 0;padding:10px;border:2px dashed #FFD84D;border-radius:14px;color:#FFD84D;font-size:18px;font-weight:800;text-align:center}
+#qr{position:fixed;inset:0;z-index:20;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#qrimg svg{width:min(78vw,320px);height:auto;display:block}
+#qrtext{font-size:22px;font-weight:800;white-space:pre-line;margin:0}
+#qr p{margin:0}#qrclose{width:min(78vw,320px);background:#151B28;color:#fff}
 </style>
 </head>
 <body>
@@ -70,7 +75,7 @@ main{padding-bottom:170px}
 <h1>찍으면,<br>송금 준비 <em>끝</em></h1>
 <div class="safe">🔒 사진은 내 폰에서만 처리</div>
 <div class="row"><button id="pick">앨범에서 고르기</button><button id="pasteBtn">계좌 붙여넣기</button></div>
-<small style="display:block;text-align:center;margin-top:12px">버전 10 · 계좌와 전화번호 인식</small>
+<small style="display:block;text-align:center;margin-top:12px">버전 11 · 계좌와 전화번호 인식</small>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="album" accept="image/*" hidden>
 </section>
@@ -93,6 +98,7 @@ main{padding-bottom:170px}
 <p class="alert" id="note" aria-live="polite"></p>
 <div id="pay">
 <div class="chips" id="cands"></div>
+<p class="hint">✏️ 틀리면 칸을 눌러 고치세요</p>
 <label for="bank">은행</label><select id="bank"></select>
 <label for="account">계좌번호</label><input id="account" inputmode="numeric" autocomplete="off">
 <label for="amount">금액 (원)</label><input id="amount" inputmode="numeric" autocomplete="off">
@@ -101,6 +107,7 @@ main{padding-bottom:170px}
 <p style="text-align:center;font-weight:700">토스에서 <b class="blue">받는 사람 이름</b>을 꼭 확인하세요</p>
 <label for="to">받는 곳 (메모)</label><input id="to" autocomplete="off">
 <p><button id="copy" style="width:100%" disabled>계좌번호 복사 (다른 은행 앱)</button></p>
+<div class="row"><button id="share" disabled>💬 문자·카톡</button><button id="qrBtn" disabled>▦ QR 보여주기</button></div>
 <p class="alert" id="msg" aria-live="polite"></p>
 <small>송금은 토스에서 직접 승인해야 됩니다. SNAP PAY는 토스의 공식 서비스가 아닙니다.</small>
 </div>
@@ -121,7 +128,13 @@ main{padding-bottom:170px}
 <p id="guide">계좌번호를 네모 안에 맞춰주세요</p>
 <button id="snap" aria-label="찰칵"></button>
 </div>
+<div id="qr" hidden>
+<p style="font-size:20px;font-weight:700">상대방 카메라로 비추세요</p>
+<div id="qrimg"></div><p id="qrtext"></p>
+<button id="qrclose">닫기</button>
+</div>
 <script src="vendor/tesseract.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

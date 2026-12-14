@@ -198,6 +198,8 @@ function changed(){
 function gate(){
   const valid=!document.querySelector('#confirm .warn');
   $('send').disabled=$('copy').disabled=!valid;
+  // 보내기·QR은 받을 사람이 금액을 정할 수도 있어서 은행과 계좌만 맞으면 된다
+  $('share').disabled=$('qrBtn').disabled=!!document.querySelector('#bank.warn,#account.warn');
 }
 for(const id of ['bank','account','to']) $(id).addEventListener('input',changed);
 $('amount').addEventListener('input',()=>{const d=digits($('amount').value);$('amount').value=d?(+d).toLocaleString('ko-KR'):'';changed()});
@@ -209,6 +211,35 @@ function record(){
 }
 async function copy(){try{await navigator.clipboard.writeText($('bank').value+' '+$('account').value);return true}catch{return false}}
 $('copy').onclick=async()=>{const ok=await copy();if(ok) record();$('msg').textContent=ok?'복사했어요. 은행 앱에 붙여넣으세요.':'복사가 안 됐어요. 계좌번호를 길게 눌러 복사하세요.'};
+function summary(){
+  const amt=$('amount').value;
+  return $('bank').value+' '+$('account').value+(amt?'\n'+amt+'원':'');
+}
+$('share').onclick=async()=>{
+  if(navigator.share){
+    try{await navigator.share({text:summary()})}catch(e){if(e.name!=='AbortError') $('msg').textContent='보내기가 안 됐어요. 복사해서 붙여넣으세요.'}
+    return;
+  }
+  const ok=await copy();$('msg').textContent=ok?'복사했어요. 문자나 카톡에 붙여넣으세요.':'보내기를 지원하지 않는 폰이에요.';
+};
+$('qrBtn').onclick=()=>{
+  // # 뒤의 내용은 서버로 전송되지 않는다
+  const q=new URLSearchParams({bank:$('bank').value,account:$('account').value,amount:digits($('amount').value)});
+  const code=qrcode(0,'M');code.addData(location.origin+location.pathname+'#'+q);code.make();
+  $('qrimg').innerHTML=code.createSvgTag({cellSize:6,margin:24,scalable:true});
+  $('qrtext').textContent=summary();$('qr').hidden=false;
+};
+$('qrclose').onclick=()=>{$('qr').hidden=true};
+function fromLink(){
+  const q=new URLSearchParams(location.hash.slice(1));
+  const account=q.get('account')||'';
+  if(!/^[\d-]{10,22}$/.test(account)) return;
+  history.replaceState(null,'',location.pathname);
+  const bank=q.get('bank'),amount=+digits(q.get('amount')||'');
+  $('qr').hidden=true;
+  fill({bank:[...$('bank').options].some(o=>o.value===bank)?bank:'',accounts:[account],list:[],tels:[],amount},false,'QR로 받은 계좌예요. 보내기 전에 받는 사람을 꼭 확인하세요.');
+}
+addEventListener('hashchange',fromLink);
 $('send').onclick=()=>{
   record();copy();
   const q=new URLSearchParams({bank:$('bank').value,accountNo:digits($('account').value),amount:digits($('amount').value)});
@@ -276,4 +307,5 @@ for(const b of document.querySelectorAll('nav button')) b.onclick=()=>show(b.dat
 let prompt_;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('install').hidden=false});
 $('install').onclick=()=>{prompt_.prompt();$('install').hidden=true};
+fromLink();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
