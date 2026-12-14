@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B0F18">
+<title>SNAP PAY · 찍고, 확인하고, 보내다</title>
+<meta name="description" content="계좌번호를 사진으로 찍어 확인하고 토스로 보내는 웹앱">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--blue:#3CC8FF;--navy:#F5F7FA;--mint:#151B28;--soft:#151B28;--line:#2A3447;--sub:#9AA6BC;--red:#FF6259}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--navy);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+main{max-width:460px;margin:0 auto;padding:16px 20px 100px}
+header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.logo{font-size:22px;font-weight:800}.logo b{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:18px;min-height:56px;font-weight:700;background:var(--soft);padding:0 16px}
+button:disabled{opacity:.45}
+.primary{background:var(--blue);color:#06121C;width:100%;font-size:19px}
+h1{text-align:center;font-size:36px;line-height:1.3;margin:36px 0 28px}h1 b,.blue{color:var(--blue)}
+h2{font-size:26px}
+.ring{width:252px;height:252px;margin:0 auto;border:6px solid var(--mint);border-radius:50%;padding:10px}
+.shot{width:220px;height:220px;border-radius:50%;background:var(--blue);color:#fff;font-size:22px}
+.safe{display:table;margin:24px auto;background:var(--mint);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700}
+.row{display:flex;gap:12px}.row>*{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0B0F18;border-top:1px solid var(--line);display:flex;justify-content:center}
+nav button{flex:1;max-width:150px;background:none;border-radius:0;color:var(--sub)}nav button.on{color:var(--blue)}
+label{display:block;font-size:14px;font-weight:700;color:var(--sub);margin:16px 0 6px}
+input,select,textarea{width:100%;min-height:56px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--soft);font-size:20px;font-weight:700}
+#amount{font-size:32px;color:var(--blue)}
+input.warn,select.warn{border-color:var(--red)}
+.alert{color:var(--red);font-weight:700;font-size:15px}
+.check{display:flex;gap:12px;align-items:center;min-height:56px;color:var(--navy);font-size:17px}
+.check input{width:28px;height:28px;min-height:0;flex:none}
+#preview{width:100%;max-height:150px;object-fit:contain;background:var(--soft);border-radius:14px}
+progress{width:100%;height:18px;accent-color:#3CC8FF}
+.card{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.call{display:flex;align-items:center;justify-content:center;min-height:72px;margin:10px 0;border-radius:18px;background:#22C55E;color:#06120A;font-size:22px;font-weight:800;text-decoration:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chips button{min-height:52px;width:100%;text-align:left}
+small{color:var(--sub)}
+.ring{position:relative;margin-top:36px;width:284px;height:284px;border:10px solid #3CC8FF;padding:6px}
+.ring::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#FF3B30;left:calc(50% - 11px);top:-16px}
+.shot{width:252px;height:252px;background:#151B28;font-size:36px}
+h1 em{font-style:normal;color:#FF3B30}
+body,nav{background:#0B0F18}.card button{background:#0B0F18!important}
+.safe{margin:0 auto 20px}
+.shot{background:#1677FF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:800;padding:0}
+#preview{max-height:340px}
+#camera{position:fixed;inset:0;background:#000;z-index:10;overflow:hidden}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#frame{position:absolute;left:5%;width:90%;top:28%;height:34%;border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+#camera h2{position:absolute;top:8px;left:0;right:0;margin:0;padding:12px;text-align:center;font-size:22px}
+#camclose{position:absolute;top:8px;left:8px;background:none;font-size:30px;z-index:1}
+#camera p{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:18px;font-weight:700}
+#snap{position:absolute;bottom:24px;left:calc(50% - 41px);width:82px;height:82px;min-height:0;padding:0;border-radius:50%;background:#fff;border:5px solid #000;outline:5px solid #fff}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">Snap<b>Pay</b></div><button id="install" hidden>앱 설치</button></header>
+
+<section id="home">
+<div class="ring"><button class="shot" id="shoot"><svg viewBox="16 14 104 88" width="120" aria-hidden="true"><path d="M22 34h22l10-14h28l10 14h22v62H22z" fill="#fff"/><circle cx="68" cy="64" r="20" fill="#1677FF"/><circle cx="68" cy="64" r="10" fill="#fff"/></svg><span>눌러서 촬영</span></button></div>
+<h1>찍으면,<br>송금 준비 <em>끝</em></h1>
+<div class="safe">🔒 사진은 내 폰에서만 처리</div>
+<div class="row"><button id="pick">앨범에서 고르기</button><button id="pasteBtn">계좌 붙여넣기</button></div>
+<small style="display:block;text-align:center;margin-top:12px">버전 9 · 계좌와 전화번호 인식</small>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="album" accept="image/*" hidden>
+</section>
+
+<section id="scan" hidden>
+<h2>읽는 중…</h2><progress id="bar" max="1" value="0"></progress>
+<p id="status" aria-live="polite">준비하고 있어요. 처음에는 조금 걸립니다.</p>
+<button id="cancel">취소</button>
+</section>
+
+<section id="paste" hidden>
+<h2>계좌 붙여넣기</h2>
+<textarea id="text" rows="5" aria-label="계좌 정보" placeholder="문자나 카톡 내용을 길게 눌러 붙여넣으세요"></textarea>
+<p><button class="primary" id="parse">읽기</button></p>
+</section>
+
+<section id="confirm" hidden>
+<h2 id="title">맞는지 확인하세요</h2>
+<img id="preview" alt="내가 찍은 원본">
+<p class="alert" id="note" aria-live="polite"></p>
+<div id="pay">
+<div class="chips" id="cands"></div>
+<label for="bank">은행</label><select id="bank"></select>
+<label for="account">계좌번호</label><input id="account" inputmode="numeric" autocomplete="off">
+<label for="amount">금액 (원)</label><input id="amount" inputmode="numeric" autocomplete="off">
+<p class="alert" id="dup"></p>
+<button class="primary" id="send" disabled>토스 이체</button>
+<p style="text-align:center;font-weight:700">토스에서 <b class="blue">받는 사람 이름</b>을 꼭 확인하세요</p>
+<label for="to">받는 곳 (메모)</label><input id="to" autocomplete="off">
+<p><button id="copy" style="width:100%" disabled>계좌번호 복사 (다른 은행 앱)</button></p>
+<p class="alert" id="msg" aria-live="polite"></p>
+<small>송금은 토스에서 직접 승인해야 됩니다. SNAP PAY는 토스의 공식 서비스가 아닙니다.</small>
+</div>
+<div id="tels"></div>
+</section>
+
+<section id="history" hidden>
+<h2>최근 기록</h2>
+<p><small>이 폰에만 저장됩니다. '준비'는 송금 완료가 아닙니다.</small></p>
+<div id="list"></div>
+<button id="wipe" style="width:100%">전체 삭제</button>
+</section>
+</main>
+<nav><button data-go="home" class="on">홈</button><button data-go="history">최근 기록</button></nav>
+<div id="camera" hidden>
+<video id="video" autoplay playsinline muted></video><div id="frame"></div>
+<h2>계좌번호 촬영</h2><button id="camclose" aria-label="닫기">✕</button>
+<p>계좌번호를 네모 안에 맞춰주세요</p>
+<button id="snap" aria-label="찰칵"></button>
+</div>
+<script src="vendor/tesseract.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
