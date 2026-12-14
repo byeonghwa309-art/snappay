@@ -55,6 +55,10 @@ body,nav{background:#0B0F18}.card button{background:#0B0F18!important}
 #camclose{position:absolute;top:8px;left:8px;background:none;font-size:30px;z-index:1}
 #camera p{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:18px;font-weight:700}
 #snap{position:absolute;bottom:24px;left:calc(50% - 41px);width:82px;height:82px;min-height:0;padding:0;border-radius:50%;background:#fff;border:5px solid #000;outline:5px solid #fff}
+nav{padding-bottom:64px}
+main{padding-bottom:170px}
+#camera p{bottom:180px}
+#snap{bottom:80px}
 </style>
 </head>
 <body>
@@ -66,7 +70,7 @@ body,nav{background:#0B0F18}.card button{background:#0B0F18!important}
 <h1>찍으면,<br>송금 준비 <em>끝</em></h1>
 <div class="safe">🔒 사진은 내 폰에서만 처리</div>
 <div class="row"><button id="pick">앨범에서 고르기</button><button id="pasteBtn">계좌 붙여넣기</button></div>
-<small style="display:block;text-align:center;margin-top:12px">버전 9 · 계좌와 전화번호 인식</small>
+<small style="display:block;text-align:center;margin-top:12px">버전 10 · 계좌와 전화번호 인식</small>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="album" accept="image/*" hidden>
 </section>
@@ -114,7 +118,7 @@ body,nav{background:#0B0F18}.card button{background:#0B0F18!important}
 <div id="camera" hidden>
 <video id="video" autoplay playsinline muted></video><div id="frame"></div>
 <h2>계좌번호 촬영</h2><button id="camclose" aria-label="닫기">✕</button>
-<p>계좌번호를 네모 안에 맞춰주세요</p>
+<p id="guide">계좌번호를 네모 안에 맞춰주세요</p>
 <button id="snap" aria-label="찰칵"></button>
 </div>
 <script src="vendor/tesseract.min.js"></script>

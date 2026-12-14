@@ -57,7 +57,7 @@ const KEY='snappay.records';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return []}};
 const save=r=>{try{localStorage.setItem(KEY,JSON.stringify(r.slice(0,200)))}catch{}};
 const digits=s=>s.replace(/\D/g,'');
-let worker,job=0,url='',shot=null,spots=[];
+let worker,job=0,url='',shot=null,spots=[],step='';
 // 읽은 글자 위치에서 계좌번호가 있는 자리를 찾는다
 function locate(lines,number){
   const d=digits(number);
@@ -91,53 +91,73 @@ function show(id){
 $('bank').add(new Option('은행을 고르세요',''));
 for(const [n] of BANKS) $('bank').add(new Option(n,n));
 
-async function prepare(file){
+async function prepare(file,zoom=1,tone='grayscale(1) contrast(1.25)'){
   const img=await createImageBitmap(file);
   const k=Math.min(3,Math.max(1,1600/img.width),2400/Math.max(img.width,img.height));
-  const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
-  const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.25)';g.drawImage(img,0,0,c.width,c.height);
-  const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(img,0,0,o.width,o.height);shot=o;
+  const c=document.createElement('canvas');c.width=img.width*k*zoom;c.height=img.height*k*zoom;
+  const g=c.getContext('2d');g.filter=tone;g.drawImage(img,0,0,c.width,c.height);
+  const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(img,0,0,o.width,o.height);c.original=o;
   return c;
 }
 async function getWorker(){
   if(worker) return worker;
   const base=new URL('vendor/',location.href).href;
   worker=await Tesseract.createWorker(['kor','eng'],1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base+'lang',
-    logger:m=>{if(m.status==='recognizing text'){$('bar').value=m.progress;$('status').textContent='글자를 읽고 있어요 '+Math.round(m.progress*100)+'%'}}});
+    logger:m=>{if(m.status==='recognizing text'){$('bar').value=m.progress;$('status').textContent='글자를 읽고 있어요 ('+step+') '+Math.round(m.progress*100)+'%'}}});
   return worker;
 }
-// 두 번 읽은 결과 합치기: 다르게 읽힌 계좌는 '흐림' 표시
-function merge(a,b){
-  const near=(x,y)=>x.length===y.length&&[...x].filter((c,i)=>c!==y[i]).length<=2;
-  const list=a.list.map(x=>({...x})),sure=[];
-  for(const y of b.list){
-    const x=list.find(x=>near(x.number,y.number));
-    if(!x){list.push({...y});continue}
-    if(x.number===y.number) sure.push(x.number);
-    x.bank=x.bank||y.bank;
+// 여러 번 읽은 결과 비교: 모두 똑같이 읽은 계좌만 확실, 나머지는 '흐림' 표시
+function distance(x,y){
+  let row=[...Array(y.length+1).keys()];
+  for(let i=1;i<=x.length;i++){
+    const next=[i];
+    for(let j=1;j<=y.length;j++) next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(x[i-1]===y[j-1]?0:1));
+    row=next;
   }
-  const tels=[...new Set([...a.tels,...b.tels])],sureTel=a.tels.filter(t=>b.tels.includes(t));
+  return row[y.length];
+}
+const most=a=>a.reduce((best,v)=>a.filter(w=>w===v).length>a.filter(w=>w===best).length?v:best,a[0]);
+function merge(...reads){
+  const groups=[];
+  reads.forEach((r,read)=>{for(const y of r.list){
+    const d=y.number.replace(/\D/g,'');
+    const g=groups.find(g=>!g.some(x=>x.read===read)&&g.some(x=>distance(x.d,d)<=3));
+    if(g) g.push({...y,d,read});else groups.push([{...y,d,read}]);
+  }});
+  const sure=[];
+  const list=groups.map(g=>{
+    const number=most(g.map(x=>x.number)),banks=g.map(x=>x.bank).filter(Boolean);
+    if(g.length===reads.length&&g.every(x=>x.d===g[0].d)) sure.push(number);
+    return {number,bank:banks.length?most(banks):'',score:Math.max(...g.map(x=>x.score))};
+  });
+  const tels=[...new Set(reads.flatMap(r=>r.tels))],sureTel=tels.filter(t=>reads.every(r=>r.tels.includes(t)));
   // 전화번호를 잘못 읽어 계좌로 잡힌 것은 뺀다
   for(let i=list.length-1;i>=0;i--){const d=list[i].number.replace(/\D/g,'');if(!list[i].bank&&tels.some(t=>d.endsWith(t.replace(/\D/g,'').slice(1)))) list.splice(i,1)}
-  const amount=a.amount||b.amount;
-  return {tels,sureTel,bank:list.length?list[0].bank:a.bank||b.bank,list,accounts:list.map(x=>x.number),sure,amount,
-    unsureAmount:a.unsureAmount||b.unsureAmount||!!(a.amount&&b.amount&&a.amount!==b.amount)};
+  const amounts=reads.map(r=>r.amount).filter(Boolean),amount=amounts.length?most(amounts):null;
+  return {tels,sureTel,bank:list.length?list[0].bank:reads.map(r=>r.bank).find(Boolean)||'',list,accounts:list.map(x=>x.number),sure,amount,
+    unsureAmount:reads.some(r=>r.unsureAmount)||new Set(amounts).size>1||(!!amount&&amounts.length<2)};
 }
-async function scan(file){
-  if(!file) return;
+async function scan(files){
+  files=[].concat(files).filter(Boolean);
+  if(!files.length) return;
   const mine=++job;shot=null;spots=[];show('scan');$('bar').value=0;$('status').textContent='준비하고 있어요. 처음에는 조금 걸립니다.';
-  if(url) URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+  if(url) URL.revokeObjectURL(url);url=URL.createObjectURL(files[0]);
   try{
-    const canvas=await prepare(file);
+    const canvases=[];
+    for(const [i,f] of files.entries()) canvases.push(await (i===2?prepare(f,1.3,'grayscale(1) contrast(1.6)'):prepare(f)));
+    const first=shot=canvases[0].original;
     const w=await getWorker();
-    await w.setParameters({tessedit_pageseg_mode:'3'});
-    const one=(await w.recognize(canvas)).data;
-    const first=parseText(one.text);
-    await w.setParameters({tessedit_pageseg_mode:'6'});
-    const two=(await w.recognize(canvas)).data;
-    const second=parseText(two.text);
-    const r=merge(first,second);
-    if(mine===job){spots=r.accounts.map(n=>({number:n,box:locate(one.lines,n)||locate(two.lines,n)})).filter(s=>s.box);fill(r,true)}
+    // 카메라는 서로 다른 사진 3장, 앨범 사진은 한 장을 두 가지 방법으로 읽는다
+    const passes=files.length>1?canvases.map((c,i)=>[c,i===1?'6':'3']):[[canvases[0],'3'],[canvases[0],'6']];
+    const data=[];
+    for(const [i,[c,mode]] of passes.entries()){
+      if(mine!==job) return;
+      step=`${i+1}/${passes.length}`;
+      await w.setParameters({tessedit_pageseg_mode:mode});
+      data.push((await w.recognize(c)).data);
+    }
+    const r=merge(...data.map(d=>parseText(d.text)));
+    if(mine===job){shot=first;spots=r.accounts.map(n=>({number:n,box:data.map(d=>locate(d.lines,n)).find(Boolean)})).filter(s=>s.box);fill(r,true)}
   }catch(e){
     console.error(e);
     if(mine===job) fill(parseText(''),true,'사진을 읽지 못했어요. 다시 찍거나 직접 입력하세요.');
@@ -156,12 +176,12 @@ function fill(r,photo,note){
   $('bank').value=many?'':r.bank;$('account').value=many?'':r.accounts[0]||'';
   $('amount').value=r.amount?r.amount.toLocaleString('ko-KR'):'';$('to').value='';
   const unsure=n=>r.sure&&!r.sure.includes(n);
-  const warnText=n=>unsure(n)?'⚠ 숫자가 흐려요. 원본과 한 자씩 맞춰보세요.':'';
+  const warnText=n=>unsure(n)?'⚠ 읽을 때마다 숫자가 달라요. 원본과 한 자씩 맞춰보세요.':'';
   $('cands').replaceChildren(...(many?r.list:[]).map(a=>{
     const b=document.createElement('button');b.textContent=(a.bank||'은행?')+' '+a.number+(unsure(a.number)?' ⚠':'');
     b.onclick=()=>{$('bank').value=a.bank;$('account').value=a.number;changed();mark(a.number);$('note').textContent=warnText(a.number)};return b}));
   const miss=[!r.bank&&'은행',!r.accounts.length&&'계좌번호',!r.amount&&'금액'].filter(Boolean);
-  const notes=[note,miss.length&&miss.join('·')+'을(를) 못 찾았어요. 직접 넣어주세요.',many&&'계좌가 '+r.accounts.length+'개예요. 내가 보낼 은행을 누르세요.',!many&&r.accounts[0]&&warnText(r.accounts[0]),r.unsureAmount&&'금액이 여러 개예요. 꼭 확인하세요.'].filter(Boolean);
+  const notes=[note,miss.length&&miss.join('·')+'을(를) 못 찾았어요. 직접 넣어주세요.',many&&'계좌가 '+r.accounts.length+'개예요. 내가 보낼 은행을 누르세요.',many&&r.accounts.some(unsure)&&'⚠ 표시는 번호가 불확실해요.',!many&&r.accounts[0]&&warnText(r.accounts[0]),r.unsureAmount&&'금액을 원본과 꼭 맞춰보세요.'].filter(Boolean);
   $('note').textContent=telOnly?(note||'누르기 전에 원본 번호와 맞춰보세요.'):notes.join(' ');
   changed();
 }
@@ -223,8 +243,8 @@ $('shoot').onclick=async()=>{
 };
 $('camclose').onclick=closeCam;
 document.addEventListener('visibilitychange',()=>{if(document.hidden) closeCam()});
-$('snap').onclick=()=>{
-  const v=$('video');if(!v.videoWidth) return;
+function grab(){
+  const v=$('video');
   const s=v.getBoundingClientRect(),f=$('frame').getBoundingClientRect();
   const k=Math.max(s.width/v.videoWidth,s.height/v.videoHeight);
   const ox=(s.width-v.videoWidth*k)/2,oy=(s.height-v.videoHeight*k)/2,pad=12;
@@ -232,7 +252,20 @@ $('snap').onclick=()=>{
   const w=Math.min(v.videoWidth-x,(f.width+pad*2)/k),ht=Math.min(v.videoHeight-y,(f.height+pad*2)/k);
   const c=document.createElement('canvas');c.width=w;c.height=ht;
   c.getContext('2d').drawImage(v,x,y,w,ht,0,0,w,ht);
-  closeCam();c.toBlob(scan,'image/jpeg',.95);
+  return new Promise(done=>c.toBlob(done,'image/jpeg',.95));
+}
+$('snap').onclick=async()=>{
+  const mine=stream;
+  if(!mine||!$('video').videoWidth||$('snap').disabled) return;
+  $('snap').disabled=true;$('guide').textContent='찍는 중… 움직이지 마세요';
+  const shots=[];
+  for(let i=0;i<3&&stream===mine;i++){
+    if(i) await new Promise(r=>setTimeout(r,350));
+    if(stream===mine) shots.push(await grab());
+  }
+  const done=stream===mine;
+  $('snap').disabled=false;$('guide').textContent='계좌번호를 네모 안에 맞춰주세요';
+  if(done){closeCam();scan(shots)}
 };
 $('pick').onclick=()=>$('album').click();
 for(const id of ['cam','album']) $(id).onchange=e=>{const f=e.target.files[0];e.target.value='';scan(f)};
