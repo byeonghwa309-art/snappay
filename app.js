@@ -181,7 +181,7 @@ function fill(r,photo,note){
     const b=document.createElement('button');b.textContent=(a.bank||'은행?')+' '+a.number+(unsure(a.number)?' ⚠':'');
     b.onclick=()=>{$('bank').value=a.bank;$('account').value=a.number;changed();mark(a.number);$('note').textContent=warnText(a.number)};return b}));
   const miss=[!r.bank&&'은행',!r.accounts.length&&'계좌번호',!r.amount&&'금액'].filter(Boolean);
-  const notes=[note,miss.length&&miss.join('·')+'을(를) 못 찾았어요. 직접 넣어주세요.',many&&'계좌가 '+r.accounts.length+'개예요. 내가 보낼 은행을 누르세요.',many&&r.accounts.some(unsure)&&'⚠ 표시는 번호가 불확실해요.',!many&&r.accounts[0]&&warnText(r.accounts[0]),r.unsureAmount&&'금액을 원본과 꼭 맞춰보세요.'].filter(Boolean);
+  const notes=[note,miss.length&&'못 찾은 칸이 있어요: '+miss.join('·')+'. 직접 입력해 주세요.',many&&'계좌가 '+r.accounts.length+'개예요. 내가 보낼 은행을 누르세요.',many&&r.accounts.some(unsure)&&'⚠ 표시는 번호가 불확실해요.',!many&&r.accounts[0]&&warnText(r.accounts[0]),r.unsureAmount&&'금액을 원본과 꼭 맞춰보세요.'].filter(Boolean);
   $('note').textContent=telOnly?(note||'누르기 전에 원본 번호와 맞춰보세요.'):notes.join(' ');
   changed();
 }
