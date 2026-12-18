@@ -301,7 +301,17 @@ $('snap').onclick=async()=>{
 $('pick').onclick=()=>$('album').click();
 for(const id of ['cam','album']) $(id).onchange=e=>{const f=e.target.files[0];e.target.value='';scan(f)};
 $('cancel').onclick=async()=>{job++;show('home');if(worker){const w=worker;worker=null;await w.terminate()}};
-$('pasteBtn').onclick=()=>{show('paste');$('text').value=''};
+$('pasteBtn').onclick=()=>{show('paste');$('text').value='';$('pmsg').textContent='';setTimeout(()=>{try{$('text').focus()}catch{}},150)};
+const imgOf=list=>[...(list||[])].map(x=>x.kind==='file'?x.getAsFile():x).find(f=>f&&/^image\//.test(f.type));
+$('text').addEventListener('paste',e=>{const f=imgOf(e.clipboardData&&(e.clipboardData.files.length?e.clipboardData.files:e.clipboardData.items));if(f){e.preventDefault();scan(f)}});
+$('pasteImg').onclick=async()=>{
+  const m=$('pmsg');m.textContent='';
+  try{
+    const items=await navigator.clipboard.read();
+    for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){scan(await it.getType(t));return}}
+    m.textContent='복사된 사진이 없어요. 먼저 캡처한 뒤 다시 눌러 주세요.';
+  }catch(e){m.textContent='사진을 못 가져왔어요. 위 칸을 길게 눌러 붙여넣거나, 홈에서 앨범에서 고르기를 눌러 주세요.'}
+};
 $('parse').onclick=()=>fill(parseText($('text').value),false);
 for(const b of document.querySelectorAll('nav button')) b.onclick=()=>show(b.dataset.go);
 let prompt_;

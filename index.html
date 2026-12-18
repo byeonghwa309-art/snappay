@@ -78,7 +78,7 @@ main{padding-bottom:170px}
 <div class="safe">🔒 사진은 내 폰에서만 처리</div>
 <div class="row"><button id="pick">앨범에서 고르기</button><button id="pasteBtn">계좌 붙여넣기</button></div>
 <a id="fb" href="https://open.kakao.com/o/g12kVA1i" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:14px;padding:12px;border-radius:12px;background:#1b2433;color:#fff;text-decoration:none;font-weight:700">💬 의견 보내기 (오픈채팅)</a>
-<small style="display:block;text-align:center;margin-top:12px">버전 13 · 계좌와 전화번호 인식</small>
+<small style="display:block;text-align:center;margin-top:12px">버전 14 · 캡처 사진 붙여넣기</small>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="album" accept="image/*" hidden>
 </section>
@@ -91,8 +91,10 @@ main{padding-bottom:170px}
 
 <section id="paste" hidden>
 <h2>계좌 붙여넣기</h2>
-<textarea id="text" rows="5" aria-label="계좌 정보" placeholder="문자나 카톡 내용을 길게 눌러 붙여넣으세요"></textarea>
+<textarea id="text" rows="5" aria-label="계좌 정보" placeholder="문자·카톡 글자나 캡처한 사진을 붙여넣으세요"></textarea>
 <p><button class="primary" id="parse">읽기</button></p>
+<p><button id="pasteImg">📋 복사한 사진 불러오기</button></p>
+<p id="pmsg" aria-live="polite"></p>
 </section>
 
 <section id="confirm" hidden>
