@@ -1,0 +1,81 @@
+// 예시 곡: Amazing Grace (John Newton, 1779 · 저작권이 끝난 찬송가)
+// 1절과 2절, 8줄을 모두 해설해 둔 기본 수업
+window.SL_SAMPLE = {
+  id: 'sample-amazing-grace',
+  title: 'Amazing Grace',
+  sample: true,
+  lines: [
+    { en: 'Amazing grace, how sweet the sound', ai: {
+      words: [['Amazing','어메이징','놀라운'],['grace','그레이스','은혜'],['how','하우','얼마나'],['sweet','스윗','감미로운, 달콤한'],['the','더','그'],['sound','사운드','소리']],
+      chunks: [['Amazing grace,','놀라운 은혜여'],['how sweet','얼마나 감미로운가'],['the sound','그 소리가']],
+      form: '2형식 · 감탄문',
+      grammar: ['Amazing grace는 부르는 말이에요. "놀라운 은혜여!" 하고 부르는 느낌이에요.','how + 형용사 + 주어는 감탄문이에요. 원래 how sweet the sound is에서 is가 빠졌어요.','주어 the sound + (is) + 보어 sweet = 2형식이에요.'],
+      literal: '놀라운 은혜, 그 소리는 얼마나 감미로운가',
+      natural: '놀라운 은혜, 그 소리 얼마나 아름다운지',
+      pron: '어메이징 그레이스, 하우 스윗 더 사운드',
+      tip: 'sweet의 t는 약하게 끊고 the에 붙여 "스윗더"처럼 이어요.' } },
+    { en: 'That saved a wretch like me', ai: {
+      words: [['That','댓','~한 (앞줄 the sound를 받음)'],['saved','세이브드','구했다'],['a','어','한'],['wretch','레치','비참한 사람'],['like','라이크','~같은'],['me','미','나']],
+      chunks: [['That saved','(그 소리가) 구했다'],['a wretch','한 비참한 사람을'],['like me','나 같은']],
+      form: '3형식 · 앞줄을 꾸미는 말',
+      grammar: ['That은 앞줄의 the sound를 이어 받아요. "~을 구한 그 소리"라는 뜻이 돼요.','saved(동사) + a wretch(목적어) = 3형식이에요.','like me는 "나 같은"이라는 뜻으로 a wretch를 꾸며요.'],
+      literal: '나 같은 비참한 사람을 구한 (그 소리)',
+      natural: '나 같은 사람을 건져 낸 그 소리',
+      pron: '댓 세이브더 레치 라익 미',
+      tip: 'saved a는 이어서 "세이브더"로 한 번에 읽어요.' } },
+    { en: 'I once was lost, but now am found', ai: {
+      words: [['I','아이','나는'],['once','원스','한때'],['was','워즈','~였다'],['lost','로스트','길 잃은, 잃어버린'],['but','벗','그러나'],['now','나우','지금은'],['am','앰','~이다'],['found','파운드','찾아진 (find의 과거분사)']],
+      chunks: [['I once was lost,','나는 한때 길을 잃었었다'],['but now','그러나 이제는'],['am found','찾은 바 되었다']],
+      form: '2형식 두 개 · 수동의 뜻',
+      grammar: ['was lost, am found는 be동사 + 과거분사예요. "잃어진, 찾아진"이라는 수동의 뜻이에요.','뒷부분은 주어 I가 빠졌어요. but now (I) am found.','was(과거)와 am(현재)이 짝을 이뤄 "그때와 지금"을 대비해요.'],
+      literal: '나는 한때 잃어버린 바 되었으나, 지금은 찾아졌다',
+      natural: '한때 길을 잃었던 나, 이제는 찾은 바 되었네',
+      pron: '아이 원스 워즈 로스트, 벗 나우 앰 파운드',
+      tip: 'lost의 t는 거의 들리지 않게 짧게 끊어요.' } },
+    { en: 'Was blind, but now I see', ai: {
+      words: [['Was','워즈','~였다'],['blind','블라인드','눈먼'],['but','벗','그러나'],['now','나우','지금은'],['I','아이','나는'],['see','시','보다']],
+      chunks: [['(I) was blind,','(나는) 눈멀었었다'],['but now','그러나 이제는'],['I see','나는 본다']],
+      form: '2형식 + 1형식',
+      grammar: ['맨 앞에 주어 I가 빠졌어요. (I) was blind.','was blind: 주어 + be동사 + 형용사 = 2형식이에요.','I see: 주어 + 동사만 있는 1형식이에요.'],
+      literal: '(나는) 눈멀었었으나, 지금은 나는 본다',
+      natural: '눈멀었던 내가, 이제는 보네',
+      pron: '워즈 블라인드, 벗 나우 아이 시',
+      tip: 'blind의 d는 약하게, but과 살짝 이어요.' } },
+    { en: "'Twas grace that taught my heart to fear", ai: {
+      words: [["'Twas",'트워즈','It was, 그것은 ~였다 (옛말)'],['grace','그레이스','은혜'],['that','댓','~한 것'],['taught','토트','가르쳤다 (teach의 과거)'],['my','마이','나의'],['heart','하트','마음'],['to','투','~하도록'],['fear','피어','두려워하다, 경외하다']],
+      chunks: [["'Twas grace",'은혜였다'],['that taught my heart','내 마음에 가르친 것은'],['to fear','두려워하도록']],
+      form: '강조 구문 · 5형식',
+      grammar: ["'Twas는 It was의 옛날 줄임말이에요.",'It was A that ~ 는 "~한 것은 바로 A였다"라는 강조 구문이에요.','teach + 사람 + to 동사 = "누구에게 ~하도록 가르치다" (5형식)이에요.'],
+      literal: '내 마음에 두려워하도록 가르친 것은 은혜였다',
+      natural: '내 마음에 경외함을 가르친 것도 은혜였네',
+      pron: '트워즈 그레이스 댓 토트 마이 하트 투 피어',
+      tip: 'taught는 "토트", t 소리를 짧게 끊어요.' } },
+    { en: 'And grace my fears relieved', ai: {
+      words: [['And','앤드','그리고'],['grace','그레이스','은혜'],['my','마이','나의'],['fears','피어즈','두려움들'],['relieved','릴리브드','덜어 주었다']],
+      chunks: [['And grace','그리고 은혜가'],['my fears relieved','내 두려움을 덜어 주었다']],
+      form: '3형식 · 순서 바꿈',
+      grammar: ['보통 순서는 And grace relieved my fears예요.','노래 운율 때문에 목적어 my fears가 동사 relieved 앞으로 왔어요.','grace(주어) + relieved(동사) + my fears(목적어) = 3형식이에요.'],
+      literal: '그리고 은혜가 나의 두려움들을 덜어 주었다',
+      natural: '그 두려움을 풀어 준 것도 은혜였네',
+      pron: '앤 그레이스 마이 피어즈 릴리브드',
+      tip: 'And는 노래에서 d를 빼고 "앤"으로 가볍게 불러요.' } },
+    { en: 'How precious did that grace appear', ai: {
+      words: [['How','하우','얼마나'],['precious','프레셔스','귀한'],['did','디드','(과거를 나타내며 순서를 바꿈)'],['that','댓','그'],['grace','그레이스','은혜'],['appear','어피어','~하게 보이다']],
+      chunks: [['How precious','얼마나 귀하게'],['did that grace appear','그 은혜가 보였던가']],
+      form: '2형식 · 감탄문',
+      grammar: ['How + 형용사 + did + 주어 + 동사는 감탄문이에요.','보통 문장으로 쓰면 That grace appeared precious예요.','appear + 형용사 = "~하게 보이다" (2형식)이에요.'],
+      literal: '얼마나 귀하게 그 은혜가 보였던가',
+      natural: '그 은혜 얼마나 귀하던지',
+      pron: '하우 프레셔스 디드 댓 그레이스 어피어',
+      tip: 'precious는 "프레셔스", 첫 음절에 힘을 줘요.' } },
+    { en: 'The hour I first believed', ai: {
+      words: [['The','디','그 (모음 앞이라 "디")'],['hour','아워','시간, 때 (h 소리 없음)'],['I','아이','내가'],['first','퍼스트','처음'],['believed','빌리브드','믿었다']],
+      chunks: [['The hour','그 시간에'],['I first believed','내가 처음 믿었던']],
+      form: '앞줄에 이어지는 말 · 꾸미는 말',
+      grammar: ['The hour (when) I first believed에서 when이 빠졌어요.','"내가 처음 믿은 그 시간"이라는 뜻으로 앞줄에 이어져요.','hour는 h 소리가 나지 않아서 the를 "디"로 읽어요.'],
+      literal: '내가 처음 믿었던 그 시간',
+      natural: '처음 믿던 그 순간에',
+      pron: '디 아워 아이 퍼스트 빌리브드',
+      tip: 'hour는 "아워", our와 같은 소리예요.' } }
+  ]
+};

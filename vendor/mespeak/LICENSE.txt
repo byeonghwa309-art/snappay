@@ -1,0 +1,2 @@
+meSpeak.js by Norbert Landsteiner (masswerk.at), based on speak.js and eSpeak.
+Licensed under the GNU General Public License (GPL v3). Source: https://www.masswerk.at/mespeak/ and npm package "mespeak" 2.0.2.
