@@ -1,4 +1,4 @@
-const BANKS=[['국민',/국민|KB(?!증권)/i],['신한',/신한/],['우리',/우리(은행)?\d|우리은행/],['하나',/하나은행|KEB|하나\d/i],['농협',/농협|NH(?!투자)/i],['기업',/기업은행|IBK|기업\d/i],['카카오뱅크',/카카오뱅크|카뱅/],['토스뱅크',/토스뱅크/],['케이뱅크',/케이뱅크|K뱅크/i],['새마을',/새마을|MG/],['신협',/신협/],['우체국',/우체국/],['수협',/수협/],['SC제일',/제일은행|SC/],['씨티',/씨티/],['산업',/산업은행|KDB/i],['부산',/부산은행|부산\d/],['대구',/대구은행|iM뱅크|대구\d/i],['광주',/광주은행|광주\d/],['전북',/전북은행|전북\d/],['경남',/경남은행|경남\d/],['제주',/제주은행/],['산림조합',/산림조합/]];
+const BANKS=[['국민',/국민|KB(?!증권)/i],['신한',/신한/],['우리',/우리(은행)?\d|우리은행/],['하나',/하나은행|KEB|하나\d/i],['농협',/농협|놓협|능협|농헙|농엽|NH(?!투자)/i],['기업',/기업은행|IBK|기업\d/i],['카카오뱅크',/카카오뱅크|카뱅/],['토스뱅크',/토스뱅크/],['케이뱅크',/케이뱅크|K뱅크/i],['새마을',/새마을|MG/],['신협',/신협/],['우체국',/우체국|우제국/],['수협',/수협/],['SC제일',/제일은행|SC/],['씨티',/씨티/],['산업',/산업은행|KDB/i],['부산',/부산은행|부산\d/],['대구',/대구은행|iM뱅크|대구\d/i],['광주',/광주은행|광주\d/],['전북',/전북은행|전북\d/],['경남',/경남은행|경남\d/],['제주',/제주은행/],['산림조합',/산림조합/]];
 function parseText(text){
   const lines=String(text).split(/\n/).map(l=>l.trim()).filter(Boolean);
   const squash=l=>l.replace(/\s+/g,'');
@@ -28,7 +28,7 @@ function parseText(text){
   const money=[];
   lines.forEach(line=>{
     const s=(/금액|합계|총액|요금|원/.test(line)?line.replace(/(?<![\d,])(\d{1,3}) (?=\d{3}(?![\d,]))/g,'$1,'):line).replace(/\d+(?:\s?-\s?\d+)+/g,' ').replace(/(?<!\d)\s+|\s+(?!\d)/g,'').replace(/(\d)[.](?=\d{3})/g,'$1,');
-    const key=/납부(하실)?금액|청구금액|합계|총액|총금액|입금액|금액|통행료|요금/.test(s);
+    const key=/납부(하실)?금액|청구금액|합계|총액|총금액|입금액|금액|세액|통행료|요금/.test(s);
     for(const m of s.matchAll(/(\d{1,3}(?:,\d{3})+|\d{3,9})(원)?/g)){
       if(!(m[2]||(key&&m[1].includes(',')))) continue;
       const v=+m[1].replace(/,/g,'');
@@ -140,16 +140,48 @@ async function prepare(file,tone='grayscale(1) contrast(1.25)'){
   return c;
 }
 // 읽기 도구 2개를 앱을 열 때 미리 준비해 두고, 두 번 읽기를 동시에 한다
-const LANGS=self.SP_LANGS||['kor','eng'],PSM=self.SP_PSM||['4','3'],B=self.SP_B||{scale:1,tone:'grayscale(1) contrast(1.8)'},progress=[0,0];let reading=false;
+const LANGS=self.SP_LANGS||['kor','eng'],PSM=self.SP_PSM||['4','3'],B=self.SP_B||{scale:1,tone:'grayscale(1) contrast(1.8)'};
+// 읽기 도구 2개를 앱을 열 때 미리 띄워 둔다 (조각으로 나눠 읽으면 오히려 틀려서 나누지 않는다)
+const POOL=self.SP_N||2,progress=new Array(POOL).fill(0);let reading=false;
 function getPool(){
   if(pool) return pool;
   const base=new URL('vendor/',location.href).href;
   const make=i=>Tesseract.createWorker(LANGS,1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base+'lang',
     logger:m=>{if(m.status!=='recognizing text'||!reading) return;progress[i]=m.progress;
-      const p=(progress[0]+progress[1])/2;$('bar').value=p;$('status').textContent='글자를 읽고 있어요 '+Math.round(p*100)+'%'}});
-  const p=pool=Promise.all([make(0),make(1)]);
+      const p=progress.reduce((a,b)=>a+b,0)/progress.length;$('bar').value=p;$('status').textContent='글자를 읽고 있어요 '+Math.round(p*100)+'%'}});
+  const p=pool=Promise.all([...Array(POOL).keys()].map(make));
   p.catch(()=>{if(pool===p) pool=null});
   return p;
+}
+// 글자가 없는 빈 줄 위치를 찾아 사진을 n조각으로 나눈다 (글줄을 자르지 않게)
+function cuts(c,n){
+  if(n<2) return [0,c.height];
+  const k=Math.min(1,300/c.width),w=Math.max(8,Math.round(c.width*k)),h=Math.max(8,Math.round(c.height*k));
+  const v=document.createElement('canvas');v.width=w;v.height=h;const g=v.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,row=new Float32Array(h);
+  for(let y=0;y<h;y++){let s=0,mx=0,mn=255;for(let x=0;x<w;x++){const L=d[(y*w+x)*4];s+=L;if(L>mx)mx=L;if(L<mn)mn=L}row[y]=mx-mn}
+  const out=[0];
+  for(let i=1;i<n;i++){
+    const mid=Math.round(h*i/n),span=Math.round(h*.12);let best=mid,bv=1e9;
+    for(let y=Math.max(1,mid-span);y<Math.min(h-1,mid+span);y++){const v2=row[y-1]+row[y]+row[y+1];if(v2<bv){bv=v2;best=y}}
+    out.push(Math.round(best/k));
+  }
+  out.push(c.height);return out;
+}
+// 여러 도구로 조각을 나눠 읽고, 한 장을 읽은 것처럼 합친다
+async function readParts(ws,c,psm){
+  await Promise.all(ws.map(w=>w.setParameters({tessedit_pageseg_mode:psm})));
+  if(ws.length<2) return (await ws[0].recognize(c)).data;
+  const ys=cuts(c,ws.length);
+  const parts=await Promise.all(ws.map((w,i)=>{
+    const y0=ys[i],h=Math.max(1,ys[i+1]-y0),p=document.createElement('canvas');p.width=c.width;p.height=h;
+    p.getContext('2d').drawImage(c,0,y0,c.width,h,0,0,c.width,h);
+    return w.recognize(p).then(r=>({d:r.data,y0}));
+  }));
+  const shift=(b,y)=>({...b,y0:b.y0+y,y1:b.y1+y});
+  const lines=parts.flatMap(({d,y0})=>(d.lines||[]).map(l=>({...l,bbox:shift(l.bbox,y0),words:(l.words||[]).map(w=>({...w,bbox:shift(w.bbox,y0)}))})));
+  const conf=parts.reduce((a,{d})=>a+(d.confidence||0),0)/parts.length;
+  return {text:parts.map(({d})=>d.text.replace(/\n+$/,'')).join('\n'),lines,confidence:conf};
 }
 function dropPool(){const p=pool;pool=null;if(p) p.then(ws=>ws.forEach(w=>w.terminate())).catch(()=>{})}
 // 계좌번호 낱말들의 확신 정도(0~100). 낮으면 잘못 읽었을 수 있다
@@ -176,7 +208,8 @@ function distance(x,y){
 const most=a=>a.reduce((best,v)=>a.filter(w=>w===v).length>a.filter(w=>w===best).length?v:best,a[0]);
 // 같은 계좌를 여러 번 읽은 결과를 자리마다 투표해서 맞춘다 (확신이 높은 쪽에 무게)
 function vote(g){
-  const lw={};for(const x of g) lw[x.d.length]=(lw[x.d.length]||0)+1+(x.conf||0)/100;
+  // 짧게 읽힌 번호가 긴 번호 안에 들어 있으면 긴 번호 쪽에 표를 준다 (앞자리를 놓친 경우)
+  const lw={};for(const L of new Set(g.map(x=>x.d.length))) for(const x of g) if(x.d.length===L||x.d.length<L&&g.some(y=>y.d.length===L&&y.d.includes(x.d))) lw[L]=(lw[L]||0)+1+(x.conf||0)/100;
   const len=+Object.keys(lw).sort((a,b)=>lw[b]-lw[a])[0],same=g.filter(x=>x.d.length===len);
   let out='';
   for(let i=0;i<len;i++){
@@ -212,35 +245,105 @@ function merge(...reads){
   return {tels,sureTel,bank:list.length?list[0].bank:reads.map(r=>r.bank).find(Boolean)||'',list,accounts:list.map(x=>x.number),sure,amount,
     unsureAmount:reads.some(r=>r.unsureAmount)||new Set(amounts).size>1||(!!amount&&amounts.length<2)};
 }
+// 사진 돌리기 (90·180·270도)
+function turn(c,deg){
+  if(!deg) return c;
+  const v=document.createElement('canvas'),side=deg%180!==0;v.width=side?c.height:c.width;v.height=side?c.width:c.height;
+  const g=v.getContext('2d');g.translate(v.width/2,v.height/2);g.rotate(deg*Math.PI/180);g.drawImage(c,-c.width/2,-c.height/2);
+  return v;
+}
+// 글자 줄이 세로로 서 있으면(사진이 옆으로 누우면) true
+function sideways(c){
+  const k=Math.min(1,400/Math.max(c.width,c.height)),w=Math.max(8,Math.round(c.width*k)),h=Math.max(8,Math.round(c.height*k));
+  const v=document.createElement('canvas');v.width=w;v.height=h;const g=v.getContext('2d',{willReadFrequently:true});g.filter='grayscale(1)';g.drawImage(c,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,L=new Float32Array(w*h);for(let i=0;i<w*h;i++) L[i]=d[i*4];
+  // 주변보다 어두운 점(글자)만 남긴다
+  const I=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=L[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+row}}
+  const r=8,dark=new Uint8Array(w*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const x0=Math.max(0,x-r),y0=Math.max(0,y-r),x1=Math.min(w,x+r+1),y1=Math.min(h,y+r+1);
+    const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+    dark[y*w+x]=L[y*w+x]<m-18?1:0;
+  }
+  let n=0,hx=0,vy=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){const i=y*w+x;if(!dark[i]) continue;n++;if(x<w-1&&dark[i+1]) hx++;if(y<h-1&&dark[i+w]) vy++}
+  if(n<50) return false;
+  const rows=new Float32Array(h),cols=new Float32Array(w);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(dark[y*w+x]){rows[y]++;cols[x]++}
+  const wiggle=a=>{let m=0;for(const v of a) m+=v;m/=a.length;let s=0;for(let i=1;i<a.length;i++) s+=(a[i]-a[i-1])**2;return Math.sqrt(s/(a.length-1))/(m||1)};
+  return (vy-hx)/n>0.12&&wiggle(cols)>wiggle(rows);
+}
+// 두 번째 읽기용: 대비를 높인 사진
+function contrastOf(o){
+  const v=document.createElement('canvas');v.width=Math.round(o.width*B.scale);v.height=Math.round(o.height*B.scale);
+  const g=v.getContext('2d');g.filter=B.tone||'grayscale(1) contrast(1.25)';g.drawImage(o,0,0,v.width,v.height);return v;
+}
+// 읽은 결과가 얼마나 그럴듯한지 (계좌·은행·금액을 찾았는지)
+function worth(d){const r=parseText(d.text);return (r.list.some(x=>x.bank||x.score>=2)?120:r.accounts.length?40:0)+(r.amount?10:0)+(d.confidence||0)}
 async function scan(files){
   files=[].concat(files).filter(Boolean);
   if(!files.length) return;
-  const mine=++job;shot=null;spots=[];show('scan');$('bar').value=0;progress[0]=progress[1]=0;
-  if(url) URL.revokeObjectURL(url);url=URL.createObjectURL(files[0]);
+  const mine=++job;shot=null;spots=[];show('scan');$('bar').value=0;progress.fill(0);
+  if(url) URL.revokeObjectURL(url);url=files[0] instanceof Blob?URL.createObjectURL(files[0]):'';
   try{
     $('status').textContent='사진을 준비하고 있어요';
     const canvases=[];
     for(const f of files) canvases.push(await prepare(f));
     // 카메라는 3장 중 가장 선명한 2장, 앨범 사진은 한 장을 두 가지 방법으로 읽는다
     canvases.sort((a,b)=>b.sharp-a.sharp);
-    const pair=canvases.length>1?[canvases[0],canvases[1]]:[canvases[0],canvases[0]];
-    // 두 번째 읽기는 크기·밝기를 조금 바꾼 사진으로 읽어, 서로 다른 실수를 하게 한다
-    if(B.scale!==1||B.tone){const o=pair[1].original,v=document.createElement('canvas');v.width=Math.round(o.width*B.scale);v.height=Math.round(o.height*B.scale);
-      const g=v.getContext('2d');g.filter=B.tone||'grayscale(1) contrast(1.25)';g.drawImage(o,0,0,v.width,v.height);pair[1]=v}
-    const first=pair[0].original;
+    const c0=canvases[0],c1=canvases[1]||canvases[0];
     if(mine!==job) return;
     let ready=false;const ws=getPool();
     setTimeout(()=>{if(!ready&&mine===job) $('status').textContent='읽기 도구를 준비하고 있어요 (처음 한 번만 걸려요)'},300);
-    const [a,b]=await ws;ready=true;
+    const all=await ws;ready=true;const A=[all[0]],Bw=[all[1]||all[0]];
     if(mine!==job) return;
-    reading=true;
-    await Promise.all([a.setParameters({tessedit_pageseg_mode:PSM[0]}),b.setParameters({tessedit_pageseg_mode:PSM[1]})]);
-    const data=(await Promise.all([a.recognize(pair[0]),b.recognize(pair[1])])).map(x=>x.data);
-    reading=false;
+    const two=async(x,y,pa,pb)=>{reading=true;progress.fill(0);
+      const out=await Promise.all([readParts(A,x,pa),readParts(Bw,y,pb)]);reading=false;return out};
+    const one=async(x,p)=>{reading=true;progress.fill(0);const out=await readParts([Bw[0]],x,p);reading=false;return out};
+    // 한 번 읽은 결과가 확실하면(은행이 붙은 계좌의 숫자 확신 85 이상) 두 번째 읽기를 건너뛴다
+    const strong=d=>{const r=parseText(d.text);return !!r.amount&&r.list.some(x=>x.bank&&confOf(d.lines,x.number)>=85)};
+    // 1) 사진이 옆으로 누운 게 확실하면 90도·270도 중 잘 읽히는 쪽을 고르고 한 번 더 읽는다
+    // 2) 아니면 그대로 읽고, 계좌를 못 찾으면 90·270·180도로 돌려 다시 읽는다
+    let deg=0,data;
+    const settle=async()=>{
+      $('status').textContent='사진 방향을 맞추고 있어요';
+      // 대비를 높인 사진으로 읽어야 옆으로 누운 글자를 잘 읽는다. 그래도 못 찾으면 보통 사진으로 한 번 더
+      let got=await two(contrastOf(turn(c0.original,90)),contrastOf(turn(c0.original,270)),PSM[1],PSM[1]);
+      let best=worth(got[0])>=worth(got[1])?0:1,res={deg:best?270:90,first:got[best],worth:worth(got[best])};
+      if(res.worth<120&&mine===job){
+        got=await two(turn(c0,90),turn(c0,270),PSM[0],PSM[0]);
+        best=worth(got[0])>=worth(got[1])?0:1;
+        if(worth(got[best])>res.worth) res={deg:best?270:90,first:got[best],worth:worth(got[best]),plain:true};
+      }
+      return res;
+    };
+    const again=async d=>strong(d.first)?[d.first]:[d.first,await (d.plain?one(contrastOf(turn(c1.original,d.deg)),PSM[1]):one(turn(c1,d.deg),PSM[0]))];
+    if(sideways(c0.original)){
+      const s=await settle();if(mine!==job) return;
+      deg=s.deg;data=await again(s);
+    }else{
+      data=await two(c0,contrastOf(c1.original),PSM[0],PSM[1]);
+      const w0=Math.max(...data.map(worth));
+      // 은행이 붙은 계좌를 못 찾았으면 사진을 돌려 본다 (옆으로 눕거나 거꾸로 찍은 사진)
+      if(w0<120&&mine===job){
+        const s=await settle();
+        let best={deg:0,worth:w0};
+        if(s.worth>best.worth) best=s;
+        if(best.worth<120&&mine===job){
+          $('status').textContent='사진 방향을 맞추고 있어요';
+          const t=await two(turn(c0,180),contrastOf(turn(c1.original,180)),PSM[0],PSM[1]);
+          const tw=Math.max(...t.map(worth));
+          if(tw>best.worth){best={deg:180,worth:tw};data=t;deg=180}
+        }
+        if(best.deg===90||best.deg===270){deg=best.deg;data=await again(best)}
+      }
+    }
     if(mine!==job) return;
     const reads=data.map(d=>{const r=parseText(d.text);for(const y of r.list) y.conf=confOf(d.lines,y.number);return r});
     const r=merge(...reads);
-    shot=first;spots=r.accounts.map(n=>({number:n,box:locate(data[0].lines,n)||(pair[1].width===pair[0].width?locate(data[1].lines,n):null)})).filter(s=>s.box);fill(r,true);
+    const first=turn(c0.original,deg),same=c1===c0&&B.scale===1&&data.length>1;
+    shot=first;spots=r.accounts.map(n=>({number:n,box:locate(data[0].lines,n)||(same?locate(data[1].lines,n):null)})).filter(s=>s.box);fill(r,true);
   }catch(e){
     console.error(e);reading=false;
     if(mine===job) fill(parseText(''),true,'사진을 읽지 못했어요. 다시 찍거나 직접 입력하세요.');
@@ -248,7 +351,7 @@ async function scan(files){
 }
 function fill(r,photo,note){
   show('confirm');
-  $('preview').hidden=!photo;if(photo){$('preview').src=url;mark(r.accounts.length===1?r.accounts[0]:'')}
+  $('preview').hidden=!photo||(!url&&!shot);if(photo){if(url) $('preview').src=url;mark(r.accounts.length===1?r.accounts[0]:'')}
   const many=r.accounts.length>1;
   const telOnly=r.tels.length>0&&!r.accounts.length;
   $('pay').hidden=telOnly;
@@ -369,15 +472,16 @@ function grab(){
   const w=Math.min(v.videoWidth-x,(f.width+pad*2)/k),ht=Math.min(v.videoHeight-y,(f.height+pad*2)/k);
   const c=document.createElement('canvas');c.width=w;c.height=ht;
   c.getContext('2d').drawImage(v,x,y,w,ht,0,0,w,ht);
-  return new Promise(done=>c.toBlob(done,'image/jpeg',.95));
+  return c;
 }
 $('snap').onclick=async()=>{
   const mine=stream;
   if(!mine||!$('video').videoWidth||$('snap').disabled) return;
   $('snap').disabled=true;$('guide').textContent='찍는 중… 움직이지 마세요';
   const shots=[];
-  for(let i=0;i<3&&stream===mine;i++){
-    if(i) await new Promise(r=>setTimeout(r,350));
+  // 2장을 짧은 간격으로 찍는다 (가장 선명한 쪽을 먼저 읽는다)
+  for(let i=0;i<2&&stream===mine;i++){
+    if(i) await new Promise(r=>setTimeout(r,200));
     if(stream===mine) shots.push(await grab());
   }
   const done=stream===mine;

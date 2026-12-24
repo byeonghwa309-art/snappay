@@ -1,4 +1,4 @@
-const C='snappay-v16';
+const C='snappay-v18';
 self.addEventListener('install',()=>self.skipWaiting());
 // 예전 저장본은 지운다
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));
