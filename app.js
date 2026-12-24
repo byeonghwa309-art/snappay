@@ -551,6 +551,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') $('prev').click();
 });
 
+// ---------- 폰에 설치 (인터넷 주소에서만) ----------
+if ('serviceWorker' in navigator && (/^https:/.test(location.protocol) || location.hostname === 'localhost') && !/claude|anthropic/.test(location.hostname)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
 // ---------- 다시 열 때 이어 보기 ----------
 function start(d) {
   S = { ...S, ...(d || {}) };
