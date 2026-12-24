@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Snap Lyrics</title>
-<meta name="claude:search" content="Snap Lyrics(스냅 리릭스)는 영어 찬양과 팝송 가사 캡처 사진을 올리면 글자를 읽어 한 줄씩 가르쳐 주는 학습 웹앱입니다. 줄마다 단어 뜻과 한글 발음, 끊어 읽기, 문장 형식과 문법, 직역과 의역, 전체 발음 듣기가 위에서 아래로 차례로 나타납니다. 흰 바탕에 굵은 고딕 글씨, 초록 강조색, 아래에 이전 줄·다음 해설·다음 줄 버튼이 고정된 모바일 화면입니다.">
+<title>미우</title>
+<meta name="claude:search" content="미우(Miu)는 영어 찬양과 팝송 가사 캡처 사진을 올리면 글자를 읽어 한 줄씩 가르쳐 주는 학습 웹앱입니다. 줄마다 단어 뜻과 한글 발음, 끊어 읽기, 문장 형식과 문법, 직역과 의역, 전체 발음 듣기가 위에서 아래로 차례로 나타납니다. 흰 바탕에 굵은 고딕 글씨, 파란 강조색, 아래에 이전 줄·다음 해설·다음 줄 버튼이 고정된 모바일 화면입니다.">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Snap Lyrics">
+<meta name="apple-mobile-web-app-title" content="미우">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0f1115);--soft:light-dark(#f5f6f8,#181b21);--card:light-dark(#ffffff,#15181e);
   --line:light-dark(#e8eaee,#262a32);--ink:light-dark(#111318,#f2f3f5);--sub:light-dark(#6b7280,#9aa1ad);
-  --blue:light-dark(#109a41,#3ee07a);--blue-soft:light-dark(#e6f8ec,#12301d);--on-blue:#ffffff}
+  --blue:light-dark(#2459f5,#7aa0ff);--blue-soft:light-dark(#edf2ff,#1b2340);--on-blue:#ffffff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:150px;-webkit-text-size-adjust:100%}
@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 /* 첫 화면 */
 #home{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:12px}
-.mark{width:52px;height:52px;flex:none;display:block;border-radius:14px}
+.mark{width:52px;height:52px;flex:none;display:block;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
 .brand h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
 .lead{margin:14px 0 26px;color:var(--sub);font-size:15px}
 .try{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:0 0 14px;padding:12px 16px;border-radius:18px;background:var(--blue-soft);color:var(--ink);text-align:left}
@@ -154,7 +154,7 @@ input[type=text]{margin-top:10px}
 <main id="home" class="wrap">
   <div class="brand">
     <img class="mark" src="logo.png" alt="" aria-hidden="true">
-    <h1>Snap Lyrics</h1>
+    <h1>미우</h1>
   </div>
   <p class="lead">가사 사진 한 장으로, 한 줄씩 배우는 영어 찬양·팝송</p>
   <button class="try" id="trySample"><span class="pl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><b>예시 곡으로 해 보기</b><small>Amazing Grace · 바로 시작</small></span></button>

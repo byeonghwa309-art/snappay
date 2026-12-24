@@ -1,4 +1,4 @@
-# Snap Lyrics
+# 미우 (구 Snap Lyrics)
 
 영어 찬양·팝송 가사 사진을 읽어 한 줄씩 해설하는 웹앱.
 

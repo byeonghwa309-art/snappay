@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "Snap Lyrics",
-  "short_name": "Snap Lyrics",
+  "name": "미우",
+  "short_name": "미우",
   "description": "가사 사진 한 장으로, 한 줄씩 배우는 영어 찬양·팝송",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#3880f2",
+  "theme_color": "#ffffff",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

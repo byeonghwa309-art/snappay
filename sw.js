@@ -1,5 +1,5 @@
 // Snap Lyrics 서비스 워커: 앱을 폰에 설치할 수 있게 하고, 한 번 연 화면은 인터넷이 약해도 열리게 한다
-const CACHE = 'snaplyrics-v2';
+const CACHE = 'snaplyrics-v3';
 const SHELL = ['/', '/index.html', '/app.js', '/dict.js', '/sample.js', '/logo.png', '/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

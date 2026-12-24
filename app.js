@@ -1,4 +1,4 @@
-// Snap Lyrics: 가사 사진을 읽어 한 줄씩 해설을 보여 준다
+// 미우(구 Snap Lyrics): 가사 사진을 읽어 한 줄씩 해설을 보여 준다
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
